@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive warehouse conveyor and fault recovery simulator. A portfolio project maintained by Washim.">
+  <title>Conveyor Control | Washim</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header><div class="brand"><div class="mark">WC</div><div><strong>Conveyor Control</strong><small>WAREHOUSE CONTROL SYSTEM / SIMULATION</small></div></div><div class="head-right"><span class="offline">● Local simulation</span><a href="https://github.com/akramswe" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></header>
+<main>
+  <section class="intro"><div><div class="eyebrow">OPERATIONS / LINE 01</div><h1>Conveyor overview</h1><p>Monitor parcels, check sensors and practise fault recovery.</p></div><div id="status" class="status stopped" role="status">● STOPPED</div></section>
+  <section class="metrics" aria-label="Operational statistics">
+    <div><span>Processed parcels</span><strong id="total">0</strong><small>All destinations</small></div><div><span>Waiting at infeed</span><strong id="queued">0</strong><small>Maximum 30 parcels</small></div><div><span>Throughput</span><strong id="rate">0.0 <em>/ min</em></strong><small>Per running minute</small></div><div><span>Active alarm</span><strong class="alarm-value" id="alarm">None</strong><small id="scanner-status">Scanner online</small></div>
+  </section>
+  <div class="layout">
+    <section class="panel line"><div class="panel-heading"><div><h2>Live conveyor</h2><p>Single-line sorting with three discharge lanes</p></div><span class="tag">LINE 01</span></div>
+      <div class="diagram"><svg viewBox="0 0 760 310" role="img" aria-label="Conveyor with infeed, barcode reader, diverter and destination lanes">
+        <defs><pattern id="rollers" width="19" height="18" patternUnits="userSpaceOnUse"><rect width="19" height="18" fill="#273743"/><path d="M2 0V18" stroke="#647784" stroke-width="2"/></pattern></defs>
+        <g fill="none" stroke="#435a69" stroke-width="34" stroke-linecap="round"><path d="M48 143H534"/><path d="M534 143L624 62H706"/><path d="M534 143H706"/><path d="M534 143L624 224H706"/></g>
+        <g fill="none" stroke="url(#rollers)" stroke-width="26" stroke-linecap="round"><path d="M48 143H534"/><path d="M534 143L624 62H706"/><path d="M534 143H706"/><path d="M534 143L624 224H706"/></g>
+        <g class="diagram-label"><text x="48" y="100">INFEED</text><text x="218" y="100">BARCODE READER</text><text x="488" y="100">DIVERTER</text><text x="650" y="33">STORAGE A</text><text x="650" y="114">STORAGE B</text><text x="650" y="195">REJECT LANE</text></g>
+        <g><circle id="infeed-light" cx="48" cy="118" r="5" fill="#71838e"/><circle id="scan-light" cx="275" cy="118" r="5" fill="#52c9a0"/><circle id="divert-light" cx="522" cy="118" r="5" fill="#71838e"/><path d="M275 125V161" stroke="#53bce8" stroke-dasharray="3 3"/><rect x="263" y="109" width="24" height="6" rx="2" fill="#53bce8"/></g>
+        <g id="parcel" visibility="hidden"><rect x="-18" y="-15" width="36" height="30" rx="3" fill="#d5ab71" stroke="#916b3c"/><path d="M0 -15V-5" stroke="#916b3c" stroke-width="2"/><text id="parcel-id" y="7" text-anchor="middle" font-size="10" font-weight="bold" fill="#33291e">P001</text></g>
+        <g class="diagram-counter"><text x="678" y="91" id="lane-a">0 parcels</text><text x="678" y="172" id="lane-b">0 parcels</text><text x="678" y="253" id="lane-reject">0 parcels</text></g>
+        <text x="48" y="276" class="diagram-caption">Direction of travel →</text><text x="48" y="294" class="diagram-caption" id="parcel-caption">No parcel on conveyor</text>
+      </svg></div>
+      <div class="legend"><span><i class="green"></i> Sensor ready</span><span><i class="blue"></i> Scanner beam</span><span><i class="red"></i> Fault</span><span><i class="grey"></i> Idle</span></div>
+      <div class="queue"><strong>Infeed queue</strong><div id="queue-items">No parcels waiting</div></div>
+    </section>
+    <section class="panel controls"><div class="panel-heading"><div><h2>Operator controls</h2><p>Manual operation and test inputs</p></div></div>
+      <div class="button-row"><button class="primary" id="start">▶ Start</button><button id="stop">■ Stop</button></div>
+      <button class="emergency" id="emergency">Emergency stop</button><button id="recover">Clear fault</button>
+      <hr><label for="destination">New parcel destination</label><div class="button-row"><select id="destination"><option value="A">Storage A</option><option value="B">Storage B</option><option value="UNKNOWN">Invalid barcode</option></select><button id="add">Add parcel</button></div>
+      <label class="toggle"><input id="auto" type="checkbox"> Automatic infeed</label><label for="speed">Conveyor speed</label><select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1× Normal</option><option value="2">2×</option></select>
+      <hr><span class="field-label">Fault injection</span><div class="button-row"><button class="warn" id="jam">Simulate jam</button><button class="warn" id="sensor">Sensor failure</button></div><button id="reset">Reset simulation</button><p class="hint" id="notice" role="status">Add a parcel or enable automatic infeed to begin.</p>
+    </section>
+  </div>
+  <section class="panel logs"><div class="panel-heading"><div><h2>System event log</h2><p>Local publish/subscribe messages · simulated topics, not network MQTT</p></div><button id="export">Export CSV</button></div><div class="table-scroll"><table><thead><tr><th>Time</th><th>Topic</th><th>Event</th></tr></thead><tbody id="events"></tbody></table></div></section>
+  <section class="panel notes"><h2>Commissioning exercise</h2><p>Start the line, send parcels to both storage lanes and test an invalid barcode. Inject a fault while a parcel is moving. Verify that movement stops, clear the fault, and manually restart. Check the event log for the correct sequence.</p><p class="hint">Educational software simulation only. The stop controls do not operate physical equipment and are not safety-rated.</p></section>
+</main><footer><span>Warehouse Conveyor Control System · Maintainer: Washim</span><a href="https://akramswe.github.io/">Portfolio ↗</a></footer>
+<script src="simulator.js"></script><script src="dashboard.js"></script>
+</body></html>
